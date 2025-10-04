@@ -1,28 +1,38 @@
 package net.smileycorp.serverpauser.mixin;
 
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.progress.ChunkProgressListener;
+import net.minecraft.world.level.CustomSpawner;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.storage.LevelStorageSource;
+import net.minecraft.world.level.storage.ServerLevelData;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+import org.jetbrains.annotations.Contract;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import net.minecraft.profiler.Profiler;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldProvider;
-import net.minecraft.world.WorldServer;
-import net.minecraft.world.storage.ISaveHandler;
-import net.minecraft.world.storage.WorldInfo;
+import java.util.List;
+import java.util.concurrent.Executor;
 
-@Mixin(WorldServer.class)
-public abstract class MixinWorldServer extends World {
+@OnlyIn(Dist.DEDICATED_SERVER)
+@Mixin(ServerLevel.class)
+public abstract class MixinWorldServer extends Level {
 
-	protected MixinWorldServer(ISaveHandler saveHandlerIn, WorldInfo info, WorldProvider providerIn,
-			Profiler profilerIn, boolean client) {
-		super(saveHandlerIn, info, providerIn, profilerIn, client);
+	@Contract("_,_,_,_,_,_,_,_,_,_,_ -> fail")
+	protected MixinWorldServer(MinecraftServer minecraftServer, Executor executor, LevelStorageSource.LevelStorageAccess arg, ServerLevelData arg2, ResourceKey<Level> arg3, LevelStem arg4, ChunkProgressListener arg5, boolean bl, long l, List<CustomSpawner> list, boolean bl2) {
+		super(arg2, arg3, arg4.typeHolder(), minecraftServer::getProfiler, false, bl, l, minecraftServer.getMaxChainedNeighborUpdates());
+		throw new AssertionError("Cannot instantiate mixin classes.");
 	}
 
-	@Inject(at=@At("HEAD"), method = "tick()V", cancellable = true)
+	@Inject(at=@At("HEAD"), method = "tick(Ljava/util/function/BooleanSupplier;)V", cancellable = true)
 	public void tick(CallbackInfo callback) {
-		if (playerEntities.isEmpty()) callback.cancel();
+		if (this.players().isEmpty()) callback.cancel();
 	}
 
 }
